@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIT Scheduler & Planner - Student Productivity Platform</title>
+
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            vit: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              500: '#e11d48',
+              600: '#be123c',
+              700: '#891118',
+              800: '#701015',
+              900: '#4c0b0e',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18, React DOM & Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .font-heading {
+      font-family: 'Outfit', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- SVG ICON COMPONENTS ---
+    const IconDashboard = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>;
+    const IconCalendar = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>;
+    const IconTasks = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>;
+    const IconExams = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 01-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>;
+    const IconAcademic = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>;
+    const IconPlanner = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>;
+    const IconAnalytics = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>;
+    const IconBell = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>;
+    const IconSettings = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>;
+    const IconSearch = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>;
+    const IconPlus = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>;
+    const IconMoon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>;
+    const IconSun = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>;
+    const IconAlertTriangle = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>;
+    const IconClock = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>;
+
+    // --- INITIAL MOCK DATA ---
+    const initialStudent = {
+      name: "Priya Sharma",
+      vitId: "21BCE1234",
+      campus: "Vellore",
+      school: "SCOPE (Computer Science & Engineering)",
+      program: "B.Tech CSE",
+      semester: "Semester 5",
+      email: "priya.sharma2021@vitstudent.ac.in",
+      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80"
+    };
+
+    const initialTodayClasses = [
+      { id: 'c1', title: 'Data Structures & Algorithms', code: 'CSE2001', room: 'AB1-302', time: '09:00 - 10:00', slot: 'A1', type: 'Class', faculty: 'Dr. R. Veena', color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30' },
+      { id: 'c2', title: 'Java Programming Lab', code: 'CSE2002', room: 'SMV-214', time: '10:00 - 11:30', slot: 'L1+L2', type: 'Class', faculty: 'Prof. K. Sundaram', color: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30' },
+      { id: 'c3', title: 'Lunch Break & Relaxation', code: 'LUNCH', room: 'Food Court 2', time: '12:00 - 13:00', slot: '-', type: 'Personal', faculty: '-', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30' },
+      { id: 'c4', title: 'Computer Networks', code: 'CSE3001', room: 'AB3-105', time: '14:00 - 15:00', slot: 'C1', type: 'Class', faculty: 'Dr. M. Anita', color: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/30' },
+      { id: 'c5', title: 'Mini Project Discussion', code: 'PROJ', room: 'Library Tech Zone', time: '15:30 - 17:00', slot: '-', type: 'Meeting', faculty: 'Team Nexus', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/30' }
+    ];
+
+    const initialTasks = [
+      { id: 't1', title: 'Submit DBMS Assignment 3', course: 'CSE2004', dueDate: 'Tomorrow, 11:59 PM', priority: 'High', status: 'Pending', category: 'Assignment' },
+      { id: 't2', title: 'DSA Lab Record Submission', course: 'CSE2001', dueDate: 'Today, 5:00 PM', priority: 'Urgent', status: 'Completed', category: 'Assignment' },
+      { id: 't3', title: 'Web Dev Project UI Wireframe', course: 'CSE3002', dueDate: 'Sept 3, 2026', priority: 'Medium', status: 'In Progress', category: 'Project' },
+      { id: 't4', title: 'Revise Computer Networks Ch. 4', course: 'CSE3001', dueDate: 'Sept 4, 2026', priority: 'Medium', status: 'Pending', category: 'Study' },
+      { id: 't5', title: 'Buy Notebooks & Stationeries', course: 'General', dueDate: 'Sept 5, 2026', priority: 'Low', status: 'Pending', category: 'Personal' }
+    ];
+
+    const initialExams = [
+      { id: 'e1', title: 'Data Structures & Algorithms', type: 'CAT 1', date: 'Sept 15, 2026', time: '10:00 AM - 11:30 AM', venue: 'AB1-101', daysLeft: 16, prep: 75, color: 'text-vit-700 bg-vit-50 dark:bg-vit-900/30' },
+      { id: 'e2', title: 'Computer Networks', type: 'CAT 1', date: 'Sept 17, 2026', time: '02:00 PM - 03:30 PM', venue: 'SMV-301', daysLeft: 18, prep: 50, color: 'text-sky-700 bg-sky-50 dark:bg-sky-900/30' },
+      { id: 'e3', title: 'Database Management Systems', type: 'CAT 1', date: 'Sept 19, 2026', time: '10:00 AM - 11:30 AM', venue: 'TT-204', daysLeft: 20, prep: 40, color: 'text-purple-700 bg-purple-50 dark:bg-purple-900/30' },
+      { id: 'e4', title: 'Java Programming Lab FAT', type: 'FAT', date: 'Oct 10, 2026', time: '09:00 AM - 12:00 PM', venue: 'SJT-112', daysLeft: 41, prep: 30, color: 'text-amber-700 bg-amber-50 dark:bg-amber-900/30' }
+    ];
+
+    const initialAcademicCal = [
+      { id: 'a1', title: 'Commencement of Fall Semester 2026', date: 'Aug 01, 2026', category: 'Academic', desc: 'Classes begin for all senior batches.' },
+      { id: 'a2', title: 'Course Add / Drop Window', date: 'Aug 10 - Aug 14, 2026', category: 'Registration', desc: 'Modify your course registration on VTOP portal.' },
+      { id: 'a3', title: 'CAT 1 Examinations', date: 'Sept 15 - Sept 22, 2026', category: 'Exams', desc: 'First Continuous Assessment Test phase.' },
+      { id: 'a4', title: 'Ayudha Puja & Dussehra Holiday', date: 'Oct 02 - Oct 04, 2026', category: 'Holidays', desc: 'No instructional classes scheduled.' },
+      { id: 'a5', title: 'CAT 2 Examinations', date: 'Oct 20 - Oct 27, 2026', category: 'Exams', desc: 'Second Continuous Assessment Test phase.' },
+      { id: 'a6', title: 'Fall Semester FAT Examinations', date: 'Nov 20 - Dec 05, 2026', category: 'Exams', desc: 'Final Assessment Test phase.' }
+    ];
+
+    const initialNotifications = [
+      { id: 'n1', title: 'Assignment Due Tomorrow', message: 'DBMS Assignment 3 is due tomorrow at 11:59 PM.', time: '10 mins ago', read: false, type: 'warning' },
+      { id: 'n2', title: 'Schedule Conflict Alert', message: 'Java Lab overlaps with Riviera Club Orientation at 10:30 AM.', time: '1 hour ago', read: false, type: 'conflict' },
+      { id: 'n3', title: 'CAT 1 Timetable Released', message: 'Official CAT 1 schedule is uploaded on VTOP.', time: '1 day ago', read: true, type: 'info' }
+    ];
+
+    const timetableGridData = [
+      { slot: 'A1 / L1', mon: 'CSE2001 (AB1-302)', tue: 'CSE2004 (TT-201)', wed: 'CSE2001 (AB1-302)', thu: 'CSE2004 (TT-201)', fri: 'Free Slot', sat: 'Lab (SJT)' },
+      { slot: 'B1 / L2', mon: 'CSE2002 (SMV-214)', tue: 'CSE3001 (AB3-105)', wed: 'CSE2002 (SMV-214)', thu: 'CSE3001 (AB3-105)', fri: 'CSE2002 (SMV)', sat: 'Free Slot' },
+      { slot: 'C1 / L3', mon: 'Free Slot', tue: 'CSE3002 (AB2-401)', wed: 'Free Slot', thu: 'CSE3002 (AB2-401)', fri: 'CSE3001 (AB3)', sat: 'Free Slot' },
+      { slot: 'D1 / L4', mon: 'CSE3001 (AB3-105)', tue: 'Free Slot', wed: 'CSE3001 (AB3-105)', thu: 'Free Slot', fri: 'Free Slot', sat: 'Study Slot' },
+      { slot: 'E1 / L5', mon: 'Project Work', tue: 'Library Session', wed: 'Project Work', thu: 'Self Study', fri: 'Club Activity', sat: 'Free Slot' }
+    ];
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      const [theme, setTheme] = useState('light');
+      const [currentTab, setCurrentTab] = useState('dashboard');
+      const [student] = useState(initialStudent);
+      const [todayClasses, setTodayClasses] = useState(initialTodayClasses);
+      const [tasks, setTasks] = useState(initialTasks);
+      const [exams] = useState(initialExams);
+      const [academicCal] = useState(initialAcademicCal);
+      const [notifications, setNotifications] = useState(initialNotifications);
+
+      const [toast, setToast] = useState(null);
+      const [isAddEventOpen, setIsAddEventOpen] = useState(false);
+      const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
+      const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
+      const [searchQuery, setSearchQuery] = useState('');
+
+      const [newEvent, setNewEvent] = useState({ title: '', code: '', room: '', time: '16:00 - 17:00', type: 'Class', faculty: '' });
+      const [newTask, setNewTask] = useState({ title: '', course: 'CSE2001', dueDate: 'Tomorrow', priority: 'Medium', category: 'Assignment' });
+      const [smartQuery, setSmartQuery] = useState('Study Data Structures for 2 hours');
+
+      useEffect(() => {
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }, [theme]);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 3000);
+      };
+
+      const toggleTaskCompletion = (id) => {
+        setTasks(prev => prev.map(t => t.id === id ? { ...t, status: t.status === 'Completed' ? 'Pending' : 'Completed' } : t));
+        showToast('Task status updated!');
+      };
+
+      const handleAddEvent = (e) => {
+        e.preventDefault();
+        if (!newEvent.title) return;
+        const created = {
+          id: 'c_' + Date.now(),
+          title: newEvent.title,
+          code: newEvent.code || 'GEN',
+          room: newEvent.room || 'AB1-101',
+          time: newEvent.time,
+          slot: 'Custom',
+          type: newEvent.type,
+          faculty: newEvent.faculty || 'Faculty',
+          color: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/30'
+        };
+        setTodayClasses([...todayClasses, created]);
+        setIsAddEventOpen(false);
+        setNewEvent({ title: '', code: '', room: '', time: '16:00 - 17:00', type: 'Class', faculty: '' });
+        showToast('New event scheduled successfully!');
+      };
+
+      const handleAddTask = (e) => {
+        e.preventDefault();
+        if (!newTask.title) return;
+        const created = {
+          id: 't_' + Date.now(),
+          title: newTask.title,
+          course: newTask.course,
+          dueDate: newTask.dueDate,
+          priority: newTask.priority,
+          status: 'Pending',
+          category: newTask.category
+        };
+        setTasks([created, ...tasks]);
+        setIsAddTaskOpen(false);
+        setNewTask({ title: '', course: 'CSE2001', dueDate: 'Tomorrow', priority: 'Medium', category: 'Assignment' });
+        showToast('Task added to your list!');
+      };
+
+      const handleSmartSchedule = () => {
+        const autoEvent = {
+          id: 'smart_' + Date.now(),
+          title: smartQuery,
+          code: 'SELF',
+          room: 'Central Library Floor 2',
+          time: '18:00 - 20:00',
+          slot: 'Free Window',
+          type: 'Study',
+          faculty: 'Self Study',
+          color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+        };
+        setTodayClasses([...todayClasses, autoEvent]);
+        showToast('Smart Scheduler reserved slot: 6:00 PM - 8:00 PM today!');
+      };
+
+      const unreadCount = notifications.filter(n => !n.read).length;
+
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', icon: <IconDashboard /> },
+        { id: 'timetable', label: 'Weekly Timetable', icon: <IconCalendar /> },
+        { id: 'tasks', label: 'Tasks & Deadlines', icon: <IconTasks /> },
+        { id: 'exams', label: 'Exams Dashboard', icon: <IconExams /> },
+        { id: 'academic', label: 'Academic Calendar', icon: <IconAcademic /> },
+        { id: 'planner', label: 'Smart Planner', icon: <IconPlanner /> },
+        { id: 'analytics', label: 'Productivity Analytics', icon: <IconAnalytics /> },
+        { id: 'notifications', label: 'Notifications', icon: <IconBell />, badge: unreadCount },
+        { id: 'settings', label: 'Settings', icon: <IconSettings /> }
+      ];
+
+      return (
+        <div className="flex h-screen overflow-hidden">
+
+          {/* SIDEBAR */}
+          <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between flex-shrink-0 hidden md:flex">
+            <div>
+              <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-vit-700 text-white flex items-center justify-center font-heading font-bold text-xl shadow-md shadow-vit-700/20">
+                  V
+                </div>
+                <div>
+                  <h1 className="font-heading font-bold text-slate-900 dark:text-white text-base leading-tight">VIT Scheduler</h1>
+                  <p className="text-xs text-vit-700 font-medium">Academic & Planner</p>
+                </div>
+              </div>
+
+              <nav className="p-3 space-y-1">
+                {navItems.map(item => (
+                  <button
+                    key={item.id}
+                    onClick={() => setCurrentTab(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                      currentTab === item.id 
+                        ? 'bg-vit-700 text-white shadow-sm shadow-vit-700/30' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </div>
+                    {item.badge > 0 && (
+                      <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </nav>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+              <div className="flex items-center gap-3">
+                <img src={student.avatar} alt="Profile" className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 object-cover" />
+                <div className="overflow-hidden">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{student.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{student.vitId} • {student.program}</p>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* MAIN CONTENT AREA */}
+          <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            {/* TOPBAR */}
+            <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 md:px-6 flex items-center justify-between flex-shrink-0">
+              <div className="flex items-center gap-3 flex-1 max-w-md">
+                <div className="relative w-full">
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <IconSearch />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Search classes, assignments, exams..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-slate-100 dark:bg-slate-800 border-0 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-vit-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setCurrentTab('planner')}
+                  className="hidden sm:flex items-center gap-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-3 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-opacity"
+                >
+                  <IconPlanner />
+                  <span>Find Free Time</span>
+                </button>
+
+                <button
+                  onClick={() => setIsAddEventOpen(true)}
+                  className="flex items-center gap-2 bg-vit-700 hover:bg-vit-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm shadow-vit-700/20 transition-all"
+                >
+                  <IconPlus />
+                  <span className="hidden sm:inline">Add Event</span>
+                </button>
+
+                <button
+                  onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                  className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  {theme === 'light' ? <IconMoon /> : <IconSun />}
+                </button>
+              </div>
+            </header>
+
+            {/* TAB CONTENT CONTAINER */}
+            <main className="flex-1 overflow-y-auto p-4 md:p-6">
+
+              {/* DASHBOARD TAB */}
+              {currentTab === 'dashboard' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-vit-700 via-vit-800 to-slate-900 text-white p-6 rounded-2xl shadow-lg">
+                    <div>
+                      <span className="text-xs uppercase tracking-wider text-vit-100 font-semibold bg-white/10 px-2.5 py-1 rounded-full">Fall Semester 2026</span>
+                      <h2 className="font-heading text-2xl md:text-3xl font-bold mt-2">Good Evening, {student.name.split(' ')[0]} 👋</h2>
+                      <p className="text-slate-200 text-sm mt-1">Here is your academic overview and schedule for today, Monday, Aug 30.</p>
+                    </div>
+                    <button 
+                      onClick={() => setIsConflictModalOpen(true)}
+                      className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 self-start md:self-auto"
+                    >
+                      <IconAlertTriangle />
+                      <span>1 Schedule Conflict</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Classes Today</p>
+                        <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{todayClasses.filter(c => c.type === 'Class').length}</p>
+                      </div>
+                      <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                        <IconAcademic />
+                      </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Tasks Due</p>
+                        <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{tasks.filter(t => t.status === 'Pending').length}</p>
+                      </div>
+                      <div className="w-10 h-10 rounded-lg bg-sky-500/10 text-sky-600 flex items-center justify-center">
+                        <IconClock />
+                      </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Upcoming Exams</p>
+                        <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{exams.length}</p>
+                      </div>
+                      <div className="w-10 h-10 rounded-lg bg-purple-500/10 text-purple-600 flex items-center justify-center">
+                        <IconExams />
+                      </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Conflicts</p>
+                        <p className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">1</p>
+                      </div>
+                      <div className="w-10 h-10 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center">
+                        <IconAlertTriangle />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center flex-shrink-0">
+                        <IconAlertTriangle />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-semibold text-rose-900 dark:text-rose-200">Schedule Conflict Alert</h4>
+                        <p className="text-xs text-rose-700 dark:text-rose-300">Java Lab (10:00 AM) overlaps with Riviera Club Orientation (10:30 AM).</p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => setIsConflictModalOpen(true)}
+                      className="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3.5 py-2 rounded-lg font-semibold whitespace-nowrap"
+                    >
+                      Resolve Conflict
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                      <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                        <div>
+                          <h3 className="font-heading font-bold text-slate-900 dark:text-white text-base">Today's Academic Timeline</h3>
+                          <p className="text-xs text-slate-500">Live view of classes and commitments</p>
+                        </div>
+                        <button onClick={() => setIsAddEventOpen(true)} className="text-xs font-semibold text-vit-700 hover:underline">
+                          + Add Slot
+                        </button>
+                      </div>
+
+                      <div className="space-y-4 mt-4">
+                        {todayClasses.map((item) => (
+                          <div key={item.id} className="flex gap-4 items-start">
+                            <div className="w-24 text-right flex-shrink-0 pt-1">
+                              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">{item.time.split(' - ')[0]}</span>
+                              <span className="text-[10px] text-slate-400 block">{item.time.split(' - ')[1]}</span>
+                            </div>
+                            <div className={`flex-1 p-3.5 rounded-xl border ${item.color}`}>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold uppercase opacity-80">{item.code} • Slot {item.slot}</span>
+                                <span className="text-[11px] bg-white/60 dark:bg-slate-800/60 px-2 py-0.5 rounded font-medium">{item.room}</span>
+                              </div>
+                              <h4 className="font-semibold text-sm mt-1">{item.title}</h4>
+                              <p className="text-xs opacity-75 mt-0.5">Faculty: {item.faculty}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-6">
+                      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                          <h3 className="font-heading font-bold text-slate-900 dark:text-white text-base">Today's Priorities</h3>
+                          <button onClick={() => setIsAddTaskOpen(true)} className="text-xs font-bold text-vit-700">+ Add</button>
+                        </div>
+
+                        <div className="space-y-2.5 mt-3">
+                          {tasks.slice(0, 4).map(task => (
+                            <div 
+                              key={task.id} 
+                              onClick={() => toggleTaskCompletion(task.id)}
+                              className="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
+                            >
+                              <div className="flex items-center gap-3 overflow-hidden">
+                                <div className={`w-4 h-4 rounded border flex items-center justify-center text-xs ${
+                                  task.status === 'Completed' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'
+                                }`}>
+                                  {task.status === 'Completed' && '✓'}
+                                </div>
+                                <span className={`text-xs font-medium truncate ${task.status === 'Completed' ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                                  {task.title}
+                                </span>
+                              </div>
+                              <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
+                                task.priority === 'Urgent' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
+                              }`}>
+                                {task.priority}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="bg-gradient-to-br from-slate-900 to-vit-900 text-white p-5 rounded-2xl">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-amber-400 uppercase">Next CAT 1 Exam</span>
+                          <span className="text-xs bg-white/10 px-2 py-0.5 rounded-full">16 Days Left</span>
+                        </div>
+                        <h4 className="font-heading font-bold text-lg mt-3">Data Structures & Algorithms</h4>
+                        <p className="text-xs text-slate-300 mt-1">Sept 15, 2026 • Venue: AB1-101</p>
+                        <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+                          <span>Preparation Progress</span>
+                          <span className="font-bold text-emerald-400">75%</span>
+                        </div>
+                        <div className="w-full bg-white/10 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                          <div className="bg-emerald-400 h-full rounded-full w-[75%]"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TIMETABLE TAB */}
+              {currentTab === 'timetable' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Weekly Class Timetable</h2>
+                      <p className="text-xs text-slate-500">VIT Slot-Based Matrix (Theory & Lab Slots)</p>
+                    </div>
+                    <button onClick={() => setIsAddEventOpen(true)} className="bg-vit-700 text-white text-xs px-3.5 py-2 rounded-lg font-semibold">
+                      + Edit Timetable
+                    </button>
+                  </div>
+
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-100 dark:bg-slate-800/60 uppercase text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                          <th className="p-3.5">Slot / Time</th>
+                          <th className="p-3.5">Monday</th>
+                          <th className="p-3.5">Tuesday</th>
+                          <th className="p-3.5">Wednesday</th>
+                          <th className="p-3.5">Thursday</th>
+                          <th className="p-3.5">Friday</th>
+                          <th className="p-3.5">Saturday</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                        {timetableGridData.map((row, idx) => (
+                          <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                            <td className="p-3.5 font-bold text-vit-700 dark:text-vit-500 whitespace-nowrap">{row.slot}</td>
+                            <td className="p-3.5">{row.mon}</td>
+                            <td className="p-3.5">{row.tue}</td>
+                            <td className="p-3.5">{row.wed}</td>
+                            <td className="p-3.5">{row.thu}</td>
+                            <td className="p-3.5">{row.fri}</td>
+                            <td className="p-3.5 text-slate-400">{row.sat}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* TASKS TAB */}
+              {currentTab === 'tasks' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Tasks & Assignment Deadlines</h2>
+                      <p className="text-xs text-slate-500">Track and check off your academic deliverables</p>
+                    </div>
+                    <button onClick={() => setIsAddTaskOpen(true)} className="bg-vit-700 text-white text-xs px-3.5 py-2 rounded-lg font-semibold">
+                      + Add Task
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {['Pending', 'In Progress', 'Completed'].map(colStatus => (
+                      <div key={colStatus} className="bg-slate-100/70 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                          <h3 className="font-heading font-bold text-sm text-slate-800 dark:text-slate-200">{colStatus}</h3>
+                          <span className="text-xs bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full font-semibold">
+                            {tasks.filter(t => t.status === colStatus).length}
+                          </span>
+                        </div>
+
+                        <div className="space-y-3">
+                          {tasks.filter(t => t.status === colStatus).map(task => (
+                            <div key={task.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] uppercase font-bold text-vit-700">{task.course}</span>
+                                <span className="text-[10px] px-2 py-0.5 rounded font-semibold bg-slate-100 text-slate-700">{task.priority}</span>
+                              </div>
+                              <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{task.title}</h4>
+                              <p className="text-xs text-slate-400">Due: {task.dueDate}</p>
+                              <div className="pt-2 flex justify-end">
+                                <button onClick={() => toggleTaskCompletion(task.id)} className="text-xs font-semibold text-emerald-600 hover:underline">
+                                  {colStatus === 'Completed' ? 'Reopen' : 'Mark Complete'}
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* EXAMS TAB */}
+              {currentTab === 'exams' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div>
+                    <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Exams Dashboard</h2>
+                    <p className="text-xs text-slate-500">CAT 1, CAT 2 and FAT Examination Schedule</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {exams.map(exam => (
+                      <div key={exam.id} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${exam.color}`}>{exam.type}</span>
+                            <span className="text-xs text-rose-600 font-bold bg-rose-50 dark:bg-rose-950 px-2.5 py-1 rounded-md">{exam.daysLeft} Days Left</span>
+                          </div>
+                          <h3 className="font-heading font-bold text-lg text-slate-900 dark:text-white mt-3">{exam.title}</h3>
+                          <div className="mt-3 space-y-1 text-xs text-slate-500">
+                            <p>📅 <strong>Date:</strong> {exam.date}</p>
+                            <p>⏰ <strong>Time:</strong> {exam.time}</p>
+                            <p>📍 <strong>Venue:</strong> {exam.venue}</p>
+                          </div>
+                        </div>
+
+                        <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                          <div className="flex justify-between text-xs font-medium mb-1">
+                            <span>Syllabus Prepared</span>
+                            <span>{exam.prep}%</span>
+                          </div>
+                          <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div className="bg-vit-700 h-full rounded-full" style={{ width: `${exam.prep}%` }}></div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ACADEMIC CALENDAR TAB */}
+              {currentTab === 'academic' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div>
+                    <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">VIT Official Academic Calendar</h2>
+                    <p className="text-xs text-slate-500">Key university dates, holidays, and examination schedules</p>
+                  </div>
+
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                    {academicCal.map(item => (
+                      <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-slate-100 dark:border-slate-800 gap-3">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider bg-vit-50 text-vit-700 px-2 py-0.5 rounded">
+                            {item.category}
+                          </span>
+                          <h4 className="font-semibold text-slate-900 dark:text-white text-sm">{item.title}</h4>
+                          <p className="text-xs text-slate-500">{item.desc}</p>
+                        </div>
+                        <div className="text-right whitespace-nowrap">
+                          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg inline-block">
+                            {item.date}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SMART PLANNER TAB */}
+              {currentTab === 'planner' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div className="bg-gradient-to-r from-slate-900 via-vit-900 to-slate-900 text-white p-6 rounded-2xl shadow-lg">
+                    <h2 className="font-heading text-2xl font-bold">Smart Free-Time Finder Assistant</h2>
+                    <p className="text-xs text-slate-300 mt-1">Scan your timetable and reserve optimal study blocks.</p>
+                    
+                    <div className="mt-4 flex flex-col sm:flex-row gap-3">
+                      <input 
+                        type="text" 
+                        value={smartQuery}
+                        onChange={e => setSmartQuery(e.target.value)}
+                        className="flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400"
+                      />
+                      <button 
+                        onClick={handleSmartSchedule}
+                        className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs"
+                      >
+                        Auto Schedule Slot
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                      <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white mb-3">Suggested Free Windows Today</h3>
+                      <div className="space-y-3">
+                        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">Evening Study Slot</p>
+                            <p className="text-xs text-slate-500">6:00 PM - 8:00 PM (2 Hours Free)</p>
+                          </div>
+                          <button onClick={handleSmartSchedule} className="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-semibold">Reserve</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                      <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white mb-3">Weekly Productivity Goals</h3>
+                      <div className="space-y-3 text-xs">
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <span className="font-semibold">DSA Practice Hours (14 hrs goal)</span>
+                            <span className="font-bold text-vit-700">10 / 14 hrs</span>
+                          </div>
+                          <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div className="bg-vit-700 h-full rounded-full w-[70%]"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ANALYTICS TAB */}
+              {currentTab === 'analytics' && (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                  <div>
+                    <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Productivity & Time Distribution</h2>
+                    <p className="text-xs text-slate-500">Visual insight into your weekly academic effort</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                      <h3 className="font-heading font-bold text-sm text-slate-800 dark:text-slate-200 mb-4">Weekly Time Allocation</h3>
+                      <div className="space-y-3 text-xs">
+                        <div className="flex justify-between"><span>Classes & Labs</span><span className="font-bold text-sky-600">40% (16 hrs)</span></div>
+                        <div className="flex justify-between"><span>Self Study</span><span className="font-bold text-emerald-600">30% (12 hrs)</span></div>
+                        <div className="flex justify-between"><span>Assignments</span><span className="font-bold text-amber-600">20% (8 hrs)</span></div>
+                        <div className="flex justify-between"><span>Personal & Clubs</span><span className="font-bold text-purple-600">10% (4 hrs)</span></div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                      <h3 className="font-heading font-bold text-sm text-slate-800 dark:text-slate-200 mb-4">Weekly Summary Metrics</h3>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                          <p className="text-xs text-slate-500">Total Study Time</p>
+                          <p className="text-xl font-bold text-slate-900 dark:text-white mt-1">18.5 Hours</p>
+                        </div>
+                        <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                          <p className="text-xs text-slate-500">Tasks Completed</p>
+                          <p className="text-xl font-bold text-emerald-600 mt-1">12 Tasks</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* NOTIFICATIONS TAB */}
+              {currentTab === 'notifications' && (
+                <div className="space-y-6 max-w-4xl mx-auto">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Notifications</h2>
+                      <p className="text-xs text-slate-500">Stay informed about deadlines, exams, and schedule alerts</p>
+                    </div>
+                    <button 
+                      onClick={() => setNotifications(notifications.map(n => ({ ...n, read: true })))} 
+                      className="text-xs font-semibold text-vit-700 dark:text-vit-400"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 divide-y divide-slate-100 dark:divide-slate-800 space-y-2">
+                    {notifications.map(n => (
+                      <div key={n.id} className="pt-3 flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-full bg-vit-50 text-vit-700 flex items-center justify-center flex-shrink-0 mt-1">
+                          <IconBell />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{n.title}</h4>
+                          <p className="text-xs text-slate-500 mt-0.5">{n.message}</p>
+                          <span className="text-[10px] text-slate-400 block mt-1">{n.time}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SETTINGS TAB */}
+              {currentTab === 'settings' && (
+                <div className="space-y-6 max-w-4xl mx-auto">
+                  <div>
+                    <h2 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Settings & Profile</h2>
+                    <p className="text-xs text-slate-500">Manage your student credentials and planner preferences</p>
+                  </div>
+
+                  <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                    <h3 className="font-heading font-bold text-base text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">Student Profile</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="block text-slate-500 mb-1">Full Name</label>
+                        <input type="text" value={student.name} readOnly className="w-full bg-slate-100 dark:bg-slate-800 p-2.5 rounded-lg text-slate-900 dark:text-slate-100 font-medium" />
+                      </div>
+                      <div>
+                        <label className="block text-slate-500 mb-1">VIT Registration ID</label>
+                        <input type="text" value={student.vitId} readOnly className="w-full bg-slate-100 dark:bg-slate-800 p-2.5 rounded-lg text-slate-900 dark:text-slate-100 font-medium" />
+                      </div>
+                      <div>
+                        <label className="block text-slate-500 mb-1">School / Branch</label>
+                        <input type="text" value={student.school} readOnly className="w-full bg-slate-100 dark:bg-slate-800 p-2.5 rounded-lg text-slate-900 dark:text-slate-100 font-medium" />
+                      </div>
+                      <div>
+                        <label className="block text-slate-500 mb-1">Campus</label>
+                        <input type="text" value={student.campus} readOnly className="w-full bg-slate-100 dark:bg-slate-800 p-2.5 rounded-lg text-slate-900 dark:text-slate-100 font-medium" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </main>
+          </div>
+
+          {/* MODALS */}
+          {isAddEventOpen && (
+            <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <h3 className="font-heading font-bold text-lg text-slate-900 dark:text-white">Add New Event / Class</h3>
+                  <button onClick={() => setIsAddEventOpen(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+                </div>
+                <form onSubmit={handleAddEvent} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Event Title</label>
+                    <input 
+                      type="text" 
+                      required 
+                      placeholder="e.g. Operating Systems Lecture" 
+                      value={newEvent.title}
+                      onChange={e => setNewEvent({ ...newEvent, title: e.target.value })}
+                      className="w-full bg-slate-100 dark:bg-slate-800 border-0 p-2.5 rounded-lg text-slate-900 dark:text-slate-100" 
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-3">
+                    <button type="button" onClick={() => setIsAddEventOpen(false)} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold">Cancel</button>
+                    <button type="submit" className="px-4 py-2 rounded-lg bg-vit-700 text-white font-semibold">Create Event</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {isAddTaskOpen && (
+            <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <h3 className="font-heading font-bold text-lg text-slate-900 dark:text-white">Create New Task</h3>
+                  <button onClick={() => setIsAddTaskOpen(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+                </div>
+                <form onSubmit={handleAddTask} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Task Title</label>
+                    <input 
+                      type="text" 
+                      required 
+                      placeholder="e.g. Finish Web Dev Lab Record" 
+                      value={newTask.title}
+                      onChange={e => setNewTask({ ...newTask, title: e.target.value })}
+                      className="w-full bg-slate-100 dark:bg-slate-800 border-0 p-2.5 rounded-lg text-slate-900 dark:text-slate-100" 
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-3">
+                    <button type="button" onClick={() => setIsAddTaskOpen(false)} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold">Cancel</button>
+                    <button type="submit" className="px-4 py-2 rounded-lg bg-vit-700 text-white font-semibold">Add Task</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {isConflictModalOpen && (
+            <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+                <div className="flex items-center gap-3 text-rose-600">
+                  <IconAlertTriangle />
+                  <h3 className="font-heading font-bold text-lg text-slate-900 dark:text-white">Schedule Conflict Resolution</h3>
+                </div>
+                <div className="space-y-2 text-xs bg-rose-50 dark:bg-rose-950/40 p-4 rounded-xl border border-rose-200 dark:border-rose-900">
+                  <p className="font-semibold text-rose-900 dark:text-rose-200">The following 2 items overlap in your timeline:</p>
+                  <ul className="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                    <li><strong>Java Programming Lab:</strong> 10:00 AM – 11:30 AM (SMV-214)</li>
+                    <li><strong>Riviera Club Orientation:</strong> 10:30 AM – 11:30 AM (Anna Aud.)</li>
+                  </ul>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button onClick={() => setIsConflictModalOpen(false)} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Keep Both</button>
+                  <button onClick={() => { setIsConflictModalOpen(false); showToast('Rescheduled orientation.'); }} className="px-4 py-2 rounded-lg bg-vit-700 text-white text-xs font-semibold">Reschedule Riviera Club</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {toast && (
+            <div className="fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl z-50 flex items-center gap-2 border border-slate-700">
+              <span>{toast}</span>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>
